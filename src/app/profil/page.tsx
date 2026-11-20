@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { InviteButtons } from "@/components/InviteButtons";
 import { Bar, Gate, Screen, ScoreRows } from "@/components/ui";
 import { cloudEnabled, currentUserId, pushState, sendMagicLink, signOut, supabase } from "@/lib/cloud";
 import { LEVELS } from "@/lib/content";
 import { BADGES, FREEZE_PRICE, MAX_FREEZE, avgScores, rankOf } from "@/lib/game";
+import { cleanSquad } from "@/lib/invite";
 import { speak } from "@/lib/speech";
 import { useGame } from "@/lib/store";
 
@@ -62,7 +64,7 @@ function Profil() {
   }
 
   function saveSquad() {
-    const code = squad.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "FASEH";
+    const code = cleanSquad(squad) || s.profile.squad;
     setSquad(code);
     s.updateProfile({ squad: code });
     pushState();
@@ -209,7 +211,10 @@ function Profil() {
                     Simpan
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-ink/60">Squad itu privat. Mau gabung squad teman? Masukkan kode mereka lalu Simpan. Mau ajak teman? Bagikan kodemu.</p>
+                <p className="mt-1 text-xs text-ink/60">Squad itu privat. Mau gabung squad teman? Buka link ajakan mereka, atau masukkan kodenya lalu Simpan.</p>
+                <div className="mt-2">
+                  <InviteButtons code={s.profile.squad} compact />
+                </div>
               </div>
               {leaving === "idle" ? (
                 <button className="text-sm font-bold underline" onClick={() => setLeaving("confirm")}>

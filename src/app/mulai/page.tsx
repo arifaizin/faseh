@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Beo, Gate, Mic, Screen } from "@/components/ui";
 import { AVATARS, GOALS, LEVELS } from "@/lib/content";
 import { newSquadCode } from "@/lib/game";
+import { clearPendingSquad, peekPendingSquad } from "@/lib/invite";
 import { metrics } from "@/lib/scoring";
 import { useGame } from "@/lib/store";
 import type { Level } from "@/lib/types";
@@ -36,6 +37,8 @@ function Flow() {
   const [level, setLevel] = useState<Level | null>(null);
   const [dailyGoal, setDailyGoal] = useState(50);
   const [heard, setHeard] = useState<{ text: string; level: Level } | null>(null);
+  // Datang dari link ajakan (/gabung?kode=…): langsung masuk squad teman. Flow hanya dirender di klien (Gate).
+  const [invitedTo] = useState(peekPendingSquad);
 
   const next = () => setStep((s) => s + 1);
 
@@ -50,8 +53,9 @@ function Flow() {
   }
 
   function done() {
-    finish({ name: name.trim() || "Kamu", avatar, level: heard?.level ?? level ?? "A2", goal, dailyGoal, accent: "en-US", squad: newSquadCode() });
-    router.replace("/");
+    finish({ name: name.trim() || "Kamu", avatar, level: heard?.level ?? level ?? "A2", goal, dailyGoal, accent: "en-US", squad: invitedTo ?? newSquadCode() });
+    clearPendingSquad();
+    router.replace(invitedTo ? "/squad" : "/");
   }
 
   return (
@@ -68,6 +72,11 @@ function Flow() {
             <div className="text-7xl">🦜</div>
             <h1 className="mt-2 text-3xl leading-tight font-extrabold tracking-tight">Belajar Inggris dari SD, tapi masih kagok ngomong?</h1>
           </div>
+          {invitedTo && (
+            <div className="card bg-sun text-center text-sm font-bold">
+              👥 Kamu diajak gabung squad <span className="tracking-widest">{invitedTo}</span>. Selesaikan kenalan singkat ini, nanti langsung masuk squad-nya.
+            </div>
+          )}
           <Beo>
             Bukan salahmu. Di sekolah kita disuruh <b>hafal rumus</b>, bukan <b>buka mulut</b>. Aku Kak Beo. Di Faseh kamu bakal ngomong tiap hari, 10 menit aja, sampai fasih beneran.
           </Beo>
