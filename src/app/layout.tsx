@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { CloudSync } from "@/components/CloudSync";
 import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         {children}
         <PwaRegister />
+        <CloudSync />
       </body>
     </html>
   );

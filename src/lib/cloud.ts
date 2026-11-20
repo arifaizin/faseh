@@ -28,12 +28,12 @@ export async function signOut() {
   await supabase?.auth.signOut();
 }
 
-/** Simpan progres ke cloud. Dipanggil setelah lapor harian dan setelah login. */
+/** Simpan progres ke cloud. Dipanggil otomatis oleh CloudSync setiap progres berubah, dan sebelum keluar. */
 export async function pushState() {
   const uid = await currentUserId();
   if (!supabase || !uid) return;
   const s = snapshot();
-  await supabase.from("profiles").upsert({
+  const { error } = await supabase.from("profiles").upsert({
     id: uid,
     name: s.profile.name,
     avatar: s.profile.avatar,
@@ -43,6 +43,7 @@ export async function pushState() {
     state: s,
     updated_at: new Date().toISOString(),
   });
+  if (error) throw new Error(error.message);
 }
 
 /** Setelah login: kalau cloud punya progres lebih banyak, pakai itu; kalau tidak, unggah progres perangkat ini. */

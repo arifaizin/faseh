@@ -24,15 +24,27 @@ export async function POST(req: Request) {
           }),
         },
         { role: "user", content: `Transcript:\n${transcript}` },
-      ]);
-      const c = raw.correction;
+      ], 1200);
+      const list = Array.isArray(raw.corrections) ? raw.corrections : [];
+      const seen = new Set<string>();
+      const corrections = list
+        .filter((c) => c && c.original && c.better)
+        .map((c) => ({ original: clip(c.original, 200), better: clip(c.better, 200), why: clip(c.why, 200) }))
+        .filter((c) => {
+          const key = c.original.trim().toLowerCase();
+          if (key === c.better.trim().toLowerCase() || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .slice(0, 8);
       const out: Feedback = {
         grammar: clamp(raw.grammar),
         vocab: clamp(raw.vocab),
         strength: clip(raw.strength, 200) || "Kamu berani ngomong, lanjutkan",
         focus: clip(raw.focus, 200) || "Coba jawab lebih panjang",
-        correction: c && c.original && c.better ? { original: clip(c.original, 200), better: clip(c.better, 200), why: clip(c.why, 200) } : null,
+        corrections,
         phrase: clip(raw.phrase, 80),
+        phraseUse: clip(raw.phraseUse, 120) || undefined,
         demo: false,
       };
       return Response.json(out);

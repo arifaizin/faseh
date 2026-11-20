@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bar, Gate, Screen, ScoreRows } from "@/components/ui";
-import { cloudEnabled, currentUserId, pushState, sendMagicLink, signOut, supabase, syncAfterLogin } from "@/lib/cloud";
+import { cloudEnabled, currentUserId, pushState, sendMagicLink, signOut, supabase } from "@/lib/cloud";
 import { LEVELS } from "@/lib/content";
 import { BADGES, FREEZE_PRICE, MAX_FREEZE, avgScores, rankOf } from "@/lib/game";
 import { speak } from "@/lib/speech";
@@ -25,13 +25,14 @@ function Profil() {
   const [mailState, setMailState] = useState<"idle" | "sending" | "sent" | string>("idle");
   const [squad, setSquad] = useState(s.profile.squad);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [leaving, setLeaving] = useState<"idle" | "confirm" | "saving" | "error">("idle");
 
   useEffect(() => {
     if (!supabase) return;
     currentUserId().then(setUid);
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    // Sinkron progres saat login ditangani CloudSync (src/components/CloudSync.tsx).
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setUid(session?.user.id ?? null);
-      if (event === "SIGNED_IN") syncAfterLogin();
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -45,6 +46,19 @@ function Profil() {
     } catch (err) {
       setMailState(err instanceof Error ? err.message : "Gagal kirim link.");
     }
+  }
+
+  /** Keluar = simpan dulu ke cloud, lalu bersihkan HP ini supaya orang berikutnya mulai dari nol. */
+  async function logout() {
+    setLeaving("saving");
+    try {
+      await pushState();
+    } catch {
+      setLeaving("error");
+      return;
+    }
+    await signOut();
+    s.reset();
   }
 
   function saveSquad() {
@@ -195,11 +209,28 @@ function Profil() {
                     Simpan
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-ink/60">Bagikan kode yang sama ke teman supaya satu feed.</p>
+                <p className="mt-1 text-xs text-ink/60">Squad itu privat. Mau gabung squad teman? Masukkan kode mereka lalu Simpan. Mau ajak teman? Bagikan kodemu.</p>
               </div>
-              <button className="text-sm font-bold underline" onClick={() => signOut()}>
-                Keluar
-              </button>
+              {leaving === "idle" ? (
+                <button className="text-sm font-bold underline" onClick={() => setLeaving("confirm")}>
+                  Keluar
+                </button>
+              ) : (
+                <div className="space-y-2 rounded-xl border-2 border-ink bg-cream p-3 text-sm">
+                  <p>
+                    Progresmu disimpan ke akun dulu, lalu <b>dihapus dari HP ini</b> biar aman kalau HP-nya dipakai orang lain. Login lagi kapan aja buat lanjut.
+                  </p>
+                  {leaving === "error" && <p className="font-bold text-bad">Gagal menyimpan ke cloud. Cek internet, lalu coba lagi.</p>}
+                  <div className="flex gap-2">
+                    <button className="btn min-h-10 flex-1 bg-white py-1.5 text-sm" onClick={() => setLeaving("idle")} disabled={leaving === "saving"}>
+                      Batal
+                    </button>
+                    <button className="btn min-h-10 flex-1 bg-ink py-1.5 text-sm text-white" onClick={logout} disabled={leaving === "saving"}>
+                      {leaving === "saving" ? "Menyimpan…" : "Simpan & keluar"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           ) : mailState === "sent" ? (
             <p className="text-sm font-bold text-good">Link login udah dikirim ke emailmu. Buka dari HP ini ya.</p>

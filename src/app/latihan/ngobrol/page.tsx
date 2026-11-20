@@ -100,7 +100,7 @@ function Ngobrol() {
     try {
       const mine = msgs.filter((m) => m.role === "user").map((m) => m.content);
       const focusAreas = useGame.getState().logs.map((l) => l.focus).filter((f): f is string => Boolean(f)).slice(0, 3);
-      const fb = await getFeedback({ level: profile.level, goal: profile.goal, topic: `Role-play: ${sc.title}`, transcript: mine.join("\n"), focusAreas });
+      const fb = await getFeedback({ level: profile.level, goal: profile.goal, topic: `Role-play with ${sc.role}. It opened with: "${sc.opener}"`, transcript: mine.join("\n"), focusAreas });
       const scores: Scores = { grammar: fb.grammar, vocab: fb.vocab };
       if (spoken.length) {
         const all: SpeechResult = {

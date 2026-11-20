@@ -12,6 +12,7 @@ import {
   dayKey,
   earnedBadges,
   flashMission,
+  newSquadCode,
   nextLevel,
   type BoxPrize,
 } from "./game";
@@ -234,7 +235,16 @@ export const useGame = create<State>()(
       replaceAll: (s) => set(s),
       reset: () => set({ ...defaults }),
     }),
-    { name: "faseh-v1" },
+    {
+      name: "faseh-v1",
+      // v1: squad bawaan "FASEH" (semua orang satu feed) diganti kode acak per pengguna.
+      version: 1,
+      migrate: (persisted, version) => {
+        const st = persisted as State;
+        if (version < 1 && st?.profile?.squad === "FASEH") st.profile = { ...st.profile, squad: newSquadCode() };
+        return st;
+      },
+    },
   ),
 );
 
