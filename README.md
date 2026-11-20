@@ -19,6 +19,7 @@ Salin `.env.example` ke `.env.local`, lalu isi `AI_API_KEY` dan `AI_MODEL`. Lapi
 
 Mode Telepon memakai **Gemini Live API**: user dan Kak Beo ngobrol langsung lewat audio, tanpa tombol, dan bisa saling menyela. Isi `GEMINI_API_KEY` di `.env.local`, lalu buka Ngobrol → Mode Telepon.
 
+- Kalau Supabase aktif, Mode Telepon **wajib login** dan tiap akun dapat `LIVE_DAILY_CALLS` panggilan per hari (default 3, tanggal WIB). Kuota dicatat di tabel `live_usage` lewat fungsi `claim_live_call`, jadi biaya maksimal per user per hari = jatah × `LIVE_MAX_SECONDS`.
 - `POST /api/ai/live-token` membuat token ephemeral sekali pakai. Token ini terkunci ke model, instruksi sistem skenario, dan batas waktu (`LIVE_MAX_SECONDS`, default 300). API key asli tidak pernah sampai ke browser.
 - Browser tersambung langsung ke Gemini lewat WebSocket (`src/lib/live.ts`): mikrofon dikirim sebagai PCM 16-bit, balasan PCM 24 kHz diputar berurutan, dan antrean dibuang saat user menyela.
 - Transkrip dua arah dari Gemini dipakai untuk feedback lewat `/api/ai/feedback` yang sama. Kelancaran dihitung dari perkiraan durasi bicara. XP dicatat sebagai aktivitas Ngobrol.
@@ -26,9 +27,14 @@ Mode Telepon memakai **Gemini Live API**: user dan Kak Beo ngobrol langsung lewa
 
 ## Menyalakan cloud (login, sinkron, squad beneran)
 
-1. Buat proyek Supabase, jalankan `supabase/schema.sql` di SQL Editor.
+1. Buat proyek Supabase, lalu jalankan migrasi: `npx supabase link` dan `npx supabase db push --remote` (isinya di `supabase/migrations/`).
 2. Aktifkan login Email (magic link).
 3. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` di `.env.local`.
+
+Cara data disimpan:
+- Progres dikirim ke cloud otomatis 2 detik setelah berubah (`src/components/CloudSync.tsx`). Saat app dibuka, progres cloud yang lebih maju menimpa progres di perangkat.
+- **Keluar** menyimpan progres ke akun, lalu menghapusnya dari perangkat.
+- Tiap pengguna baru mendapat kode squad acak. Laporan, reaksi, dan semangat hanya terlihat oleh anggota squad yang sama (RLS).
 
 ## Aktivitas dan poin
 

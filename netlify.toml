@@ -1,0 +1,8 @@
+# Netlify mendeteksi Next.js dan memasang runtime-nya (@netlify/plugin-nextjs) otomatis.
+# Variabel rahasia (AI_API_KEY, GEMINI_API_KEY, dst) diisi di dasbor Netlify, bukan di sini.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

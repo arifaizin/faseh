@@ -180,3 +180,10 @@ export const FREEZE_PRICE = 60;
 export const MAX_FREEZE = 2;
 export const FEEDBACK_BONUS = 10;
 export const GOAL_COINS = 10;
+
+/** Kode squad acak untuk pengguna baru (tanpa huruf/angka yang mirip: 0/O, 1/I/L). */
+export function newSquadCode(len = 6): string {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(len));
+  return Array.from(bytes, (b) => abc[b % abc.length]).join("");
+}

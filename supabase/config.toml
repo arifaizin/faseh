@@ -1,0 +1,8 @@
+# Hanya pengaturan yang memang ingin dikelola dari repo. Properti yang tidak
+# ditulis di sini dibiarkan apa adanya di proyek Supabase (supabase config push).
+project_id = "Faseh"
+
+[auth]
+# Alamat tujuan magic link. Tambahkan domain baru di sini kalau pindah domain.
+site_url = "https://faseh-658.netlify.app"
+additional_redirect_urls = ["https://faseh-658.netlify.app/**", "http://localhost:3000/**"]

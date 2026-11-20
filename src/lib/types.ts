@@ -63,13 +63,22 @@ export interface Profile {
   squad: string;
 }
 
+export interface Correction {
+  original: string;
+  better: string;
+  why: string;
+}
+
 export interface Feedback {
   grammar: number;
   vocab: number;
   strength: string;
   focus: string;
-  correction: { original: string; better: string; why: string } | null;
+  /** Semua hal yang perlu diperbaiki, paling penting dulu. Kosong kalau tidak ada. */
+  corrections: Correction[];
   phrase: string;
+  /** Kapan frasa itu dipakai (bahasa Indonesia singkat). */
+  phraseUse?: string;
   demo: boolean;
 }
 

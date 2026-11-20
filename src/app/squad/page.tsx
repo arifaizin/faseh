@@ -118,6 +118,7 @@ function Squad() {
             )}
           </div>
         )}
+        {online && <InviteCard code={s.profile.squad} />}
         {loading && <Loading text="Ngambil kabar squad…" />}
         {err && <div className="card border-bad text-sm font-bold text-bad">{err}</div>}
 
@@ -178,5 +179,40 @@ function Squad() {
         ))}
       </div>
     </Screen>
+  );
+}
+
+/** Squad bersifat privat: hanya yang memasukkan kode yang sama bisa saling lihat laporan. */
+function InviteCard({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    const text = `Yuk latihan ngomong Inggris bareng di Faseh! Masuk squad-ku pakai kode ${code} (Profil → Kode squad). ${location.origin}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      /* dibatalkan user */
+    }
+  }
+  return (
+    <div className="card flex items-center gap-3 bg-sun">
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-extrabold uppercase">Kode squad-mu</div>
+        <div className="text-2xl font-extrabold tracking-widest">{code}</div>
+        <div className="text-xs text-ink/70">
+          Cuma yang punya kode ini yang lihat laporanmu.{" "}
+          <Link href="/profil" className="font-bold underline">
+            Ganti / gabung squad teman
+          </Link>
+        </div>
+      </div>
+      <button className="btn min-h-10 shrink-0 bg-white px-3 py-1.5 text-sm" onClick={share}>
+        {copied ? "Tersalin ✓" : "Ajak teman"}
+      </button>
+    </div>
   );
 }

@@ -14,6 +14,9 @@ export const aiEnabled = () => Boolean(KEY && MODEL);
 
 type Msg = { role: "system" | "user" | "assistant"; content: string };
 
+/** Model penalaran (mis. gpt-oss di Groq) menghitung token berpikir ke max_tokens, jadi jatahnya dilebihkan. */
+const THINK_ROOM = 1500;
+
 export async function chatJson<T>(messages: Msg[], maxTokens = 500): Promise<T> {
   const res = await fetch(`${BASE.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
@@ -22,7 +25,7 @@ export async function chatJson<T>(messages: Msg[], maxTokens = 500): Promise<T> 
       model: MODEL,
       messages,
       temperature: 0.6,
-      max_tokens: maxTokens,
+      max_tokens: maxTokens + THINK_ROOM,
       response_format: { type: "json_object" },
     }),
     signal: AbortSignal.timeout(20000),
@@ -61,11 +64,26 @@ Reply with ONLY a JSON object:
   "grammar": integer 1-5,
   "vocab": integer 1-5,
   "strength": "one specific thing that worked, casual Indonesian (pakai 'kamu'), max 15 words",
-  "focus": "the single highest-impact thing to fix, casual Indonesian, max 15 words",
-  "correction": {"original": "a short phrase the learner actually said", "better": "a more natural version", "why": "casual Indonesian, max 18 words"} or null if nothing needs fixing,
-  "phrase": "one natural English phrase (max 8 words) the learner can reuse on this topic"
+  "focus": "the single highest-impact pattern to fix, as a direct instruction, casual Indonesian, max 15 words",
+  "corrections": [{"original": "exact words the learner said", "better": "the corrected, natural version of the same sentence", "why": "casual Indonesian, max 18 words, the rule or reason"}],
+  "phrase": "one natural English phrase (max 10 words)",
+  "phraseUse": "casual Indonesian, max 12 words: when to use that phrase"
 }
-Only quote words that truly appear in the transcript. Use relaxed Indonesian, never 'Anda'.`;
+
+Rules for "corrections":
+- Be comprehensive: list EVERY distinct grammar, word-choice, and unnatural-phrasing problem in the transcript, most important first, up to 8 items. Do not stop at one.
+- One item per problem. If the same mistake repeats, list it once.
+- Give the fix directly: "better" must be a full, ready-to-say version, not a hint.
+- "original" must be copied word for word from the transcript. Never invent mistakes; use [] if there is truly nothing to fix.
+- Skip fillers (uh, um, mhm), one-word answers, and likely speech-recognition glitches.
+- The transcript has no reliable capitalization or punctuation: never correct or mention them.
+
+Rules for "phrase":
+- It must fit THIS task/topic and what the learner was trying to say: a more natural or more advanced way to express one of their own ideas, or a phrase they clearly needed for this exact situation.
+- Prefer a functional speaking phrase for the situation (for a debate: agreeing partly, disagreeing politely; for ordering: asking politely; for an interview: introducing an example) over a decorative idiom.
+- Never give a generic or off-topic phrase, and never just repeat a sentence from the transcript or from "corrections".
+
+Use relaxed Indonesian, never 'Anda'.`;
 }
 
 export function chatPrompt(p: { level: Level; role: string; goal: string; turnsLeft: number }): string {
@@ -121,15 +139,13 @@ export function demoFeedback(transcript: string, topic: string): Feedback {
   const text = transcript.trim();
   const tokens = text.toLowerCase().split(/\s+/).filter(Boolean);
   const unique = new Set(tokens).size;
-  let correction: Feedback["correction"] = null;
-  let errors = 0;
+  const corrections: Feedback["corrections"] = [];
   for (const r of RULES) {
     const m = text.match(r.re);
-    if (m) {
-      errors++;
-      if (!correction) correction = { original: m[0], better: r.better(m[0]), why: r.why };
-    }
+    if (m) corrections.push({ original: m[0], better: r.better(m[0]), why: r.why });
   }
+  const errors = corrections.length;
+  const correction = corrections[0] ?? null;
   const longWords = tokens.filter((t) => t.length >= 7).length;
   const variety = tokens.length ? unique / tokens.length : 0;
   const vocab = tokens.length < 8 ? 2 : longWords >= 5 && variety > 0.6 ? 4 : variety > 0.5 ? 3 : 2;
@@ -149,7 +165,7 @@ export function demoFeedback(transcript: string, topic: string): Feedback {
       : tokens.length < 25
         ? "Jawab lebih panjang: tambah alasan pakai \"because\""
         : "Pakai kata penghubung biar ceritanya ngalir",
-    correction,
+    corrections,
     phrase: /why|should|opinion|better|think/i.test(topic) ? "From my point of view," : "What I like the most is",
     demo: true,
   };

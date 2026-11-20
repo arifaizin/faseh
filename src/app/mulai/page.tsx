@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Beo, Gate, Mic, Screen } from "@/components/ui";
 import { AVATARS, GOALS, LEVELS } from "@/lib/content";
+import { newSquadCode } from "@/lib/game";
 import { metrics } from "@/lib/scoring";
 import { useGame } from "@/lib/store";
 import type { Level } from "@/lib/types";
@@ -49,7 +50,7 @@ function Flow() {
   }
 
   function done() {
-    finish({ name: name.trim() || "Kamu", avatar, level: heard?.level ?? level ?? "A2", goal, dailyGoal, accent: "en-US", squad: "FASEH" });
+    finish({ name: name.trim() || "Kamu", avatar, level: heard?.level ?? level ?? "A2", goal, dailyGoal, accent: "en-US", squad: newSquadCode() });
     router.replace("/");
   }
 

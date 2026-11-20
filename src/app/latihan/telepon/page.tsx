@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { FeedbackCard } from "@/components/FeedbackCard";
 import { Beo, Done, Gate, Loading, Screen } from "@/components/ui";
 import { getFeedback, liveToken } from "@/lib/ai";
+import { currentUserId } from "@/lib/cloud";
 import { ACTIVITIES, SCENARIOS, type Scenario } from "@/lib/content";
 import { startCall, type LiveCall, type LiveEvent, type LiveStatus } from "@/lib/live";
 import { fluencyScore, metrics, words } from "@/lib/scoring";
@@ -36,6 +37,10 @@ function Telepon() {
   const addActivity = useGame((s) => s.addActivity);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [maxSeconds, setMaxSeconds] = useState(300);
+  const [dailyCalls, setDailyCalls] = useState(3);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
   const [sc, setSc] = useState<Scenario | null>(null);
   const [phase, setPhase] = useState<Phase>("pick");
   const [status, setStatus] = useState<LiveStatus>("connecting");
@@ -60,8 +65,11 @@ function Telepon() {
       .then((d) => {
         setEnabled(Boolean(d.enabled));
         if (d.maxSeconds) setMaxSeconds(d.maxSeconds);
+        if (d.dailyCalls) setDailyCalls(d.dailyCalls);
+        setNeedsLogin(Boolean(d.needsLogin));
       })
       .catch(() => setEnabled(false));
+    currentUserId().then((id) => setLoggedIn(Boolean(id)));
     return () => call.current?.hangUp();
   }, []);
 
@@ -137,6 +145,7 @@ function Telepon() {
         getToken: async () => {
           const t = await liveToken({ level: profile.level, goal: profile.goal, scenarioId: s.id });
           setMaxSeconds(t.maxSeconds);
+          setRemaining(t.remaining);
           return t;
         },
         emit: onEvent,
@@ -163,7 +172,7 @@ function Telepon() {
     try {
       const focusAreas = useGame.getState().logs.map((l) => l.focus).filter((f): f is string => Boolean(f)).slice(0, 3);
       const transcript = mine.join("\n");
-      const fb = await getFeedback({ level: profile.level, goal: profile.goal, topic: `Live phone role-play: ${sc.title}`, transcript, focusAreas });
+      const fb = await getFeedback({ level: profile.level, goal: profile.goal, topic: `Live phone role-play with ${sc.role}. It opened with: "${sc.opener}"`, transcript, focusAreas });
       const scores: Scores = { grammar: fb.grammar, vocab: fb.vocab };
       if (spokenMs.current >= 5000) scores.fluency = fluencyScore(metrics({ transcript: mine.join(" "), durationMs: spokenMs.current, confidence: null }));
       setResult({ fb, scores });
@@ -219,7 +228,19 @@ function Telepon() {
     return (
       <Screen title="Telepon Kak Beo 📞" back="/latihan/ngobrol">
         <div className="space-y-3">
-          {enabled === null && <Loading text="Ngecek sinyal…" />}
+          {(enabled === null || (enabled && needsLogin && loggedIn === null)) && <Loading text="Ngecek sinyal…" />}
+          {enabled && needsLogin && loggedIn === false && (
+            <div className="card space-y-2 text-sm">
+              <b>Mode Telepon khusus yang udah login.</b>
+              <p>Teleponan pakai suara AI beneran, jadi tiap akun dapat jatah {dailyCalls}x telepon per hari. Login dulu pakai email, gratis.</p>
+              <Link href="/profil" className="btn block w-full bg-lime text-center">
+                Login di Profil
+              </Link>
+              <Link href="/latihan/ngobrol" className="block text-center font-bold underline">
+                Latihan lewat chat suara dulu
+              </Link>
+            </div>
+          )}
           {enabled === false && (
             <div className="card space-y-2 text-sm">
               <b>Mode Telepon belum aktif.</b>
@@ -229,11 +250,16 @@ function Telepon() {
               </Link>
             </div>
           )}
-          {enabled && (
+          {enabled && (!needsLogin || loggedIn) && (
             <>
               <Beo>
                 Kali ini kita teleponan beneran: langsung ngomong aja, nggak usah pencet tombol. Kamu boleh nyela aku kapan pun. Maksimal {Math.round(maxSeconds / 60)} menit.
               </Beo>
+              {needsLogin && (
+                <p className="text-sm font-bold text-ink/70">
+                  📞 {remaining === null ? `Jatah ${dailyCalls}x telepon per hari.` : `Sisa jatah hari ini: ${remaining}x.`}
+                </p>
+              )}
               <p className="text-sm font-bold text-ink/70">🎧 Pakai earphone biar suaraku nggak ketangkep mikrofon.</p>
               {SCENARIOS[profile.level].map((s) => (
                 <button key={s.id} className="card flex w-full items-center gap-3 text-left" onClick={() => dial(s)}>
