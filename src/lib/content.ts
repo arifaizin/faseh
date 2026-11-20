@@ -240,8 +240,9 @@ export const SCENARIOS: Record<Level, Scenario[]> = {
   ],
 };
 
-export const OTHER_ACTIVITIES = [
-  { id: "teman", emoji: "🗣️", label: "Ngobrol Inggris sama teman / bule", xp: 15 },
+/** `unlimited`: tidak dihitung ke batas harian Aktivitas Lain (ngobrol beneran = latihan paling berharga). */
+export const OTHER_ACTIVITIES: { id: string; emoji: string; label: string; xp: number; unlimited?: boolean }[] = [
+  { id: "teman", emoji: "🗣️", label: "Ngobrol Inggris sama teman / bule", xp: 15, unlimited: true },
   { id: "film", emoji: "🍿", label: "Nonton film/series tanpa sub Indo", xp: 10 },
   { id: "kelas", emoji: "🏫", label: "Ikut kelas / les / webinar bahasa Inggris", xp: 10 },
   { id: "podcast", emoji: "🎙️", label: "Dengerin podcast / YouTube Inggris", xp: 8 },
