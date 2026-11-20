@@ -6,10 +6,10 @@ import { useMemo, useState } from "react";
 import { ReportCard, reportText } from "@/components/ReportCard";
 import { Beo, Gate, Screen } from "@/components/ui";
 import { publishReport } from "@/lib/cloud";
-import { FOCUS_PRESETS, MOODS, STRENGTH_PRESETS } from "@/lib/content";
-import { avgScores, dayKey, rollBox, type BoxPrize } from "@/lib/game";
+import { GENERAL_HINTS, MOODS, REPORT_HINTS, SKILL_FOCUS } from "@/lib/content";
+import { avgScores, dayKey, rollBox, weakestSkill, type BoxPrize } from "@/lib/game";
 import { useGame } from "@/lib/store";
-import type { Report } from "@/lib/types";
+import type { ActivityKind, ActivityLog, Report } from "@/lib/types";
 
 export default function Page() {
   return (
@@ -33,6 +33,74 @@ function Chips({ options, value, onPick }: { options: string[]; value: string; o
   );
 }
 
+/**
+ * Pilihan + "Tulis sendiri". Opsi pertama = rekomendasi dari latihan hari ini.
+ * Kalau isian manual dikosongkan, laporan tetap memakai rekomendasi.
+ */
+function PickOrWrite({ options, value, onChange, placeholder }: { options: string[]; value: string; onChange: (v: string) => void; placeholder: string }) {
+  const [custom, setCustom] = useState(false);
+  const [text, setText] = useState("");
+  const fallback = options[0] ?? "";
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {options.map((o, i) => (
+          <button
+            key={o}
+            onClick={() => {
+              setCustom(false);
+              onChange(o);
+            }}
+            className={`chip text-left ${!custom && value === o ? "chip-on" : ""}`}
+          >
+            {i === 0 && <span className="mr-1.5 rounded-full border border-ink bg-sun px-1.5 text-[10px] font-extrabold text-ink uppercase">Saran</span>}
+            {o}
+          </button>
+        ))}
+        <button
+          onClick={() => {
+            setCustom(true);
+            onChange(text.trim() || fallback);
+          }}
+          className={`chip ${custom ? "chip-on" : ""}`}
+        >
+          ✏️ Tulis sendiri
+        </button>
+      </div>
+      {custom && (
+        <div>
+          <input
+            autoFocus
+            maxLength={80}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              onChange(e.target.value.trim() || fallback);
+            }}
+            placeholder={placeholder}
+            className="w-full rounded-xl border-2 border-ink bg-white px-3 py-2 text-sm outline-none"
+          />
+          <p className="mt-1 text-xs text-ink/60">{fallback ? "Opsional. Kalau dikosongkan, pakai saran Kak Beo." : "Opsional. Boleh dikosongkan."}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Saran urut dari yang paling relevan: hasil latihan hari ini → skill terlemah → jenis aktivitas → umum. */
+function suggestions(todays: ActivityLog[], phrases: string[]) {
+  const kinds = uniq(todays.map((l) => l.kind)) as ActivityKind[];
+  const weak = weakestSkill(todays);
+  const strengths = uniq([...todays.map((l) => l.strength), ...kinds.flatMap((k) => REPORT_HINTS[k].strength), ...GENERAL_HINTS.strength]).slice(0, 5);
+  const focuses = uniq([
+    ...todays.map((l) => l.focus),
+    weak ? SKILL_FOCUS[weak] : undefined,
+    ...kinds.flatMap((k) => REPORT_HINTS[k].focus),
+    ...GENERAL_HINTS.focus,
+  ]).slice(0, 5);
+  return { strengths, focuses, phrases: uniq([...todays.map((l) => l.phrase), ...phrases]).slice(0, 4) };
+}
+
 function Lapor() {
   const router = useRouter();
   const s = useGame();
@@ -40,9 +108,7 @@ function Lapor() {
   const todays = useMemo(() => s.logs.filter((l) => l.day === day), [s.logs, day]);
   const already = s.lastReportDay === day;
 
-  const strengths = uniq([...todays.map((l) => l.strength), ...STRENGTH_PRESETS]).slice(0, 6);
-  const focuses = uniq([...todays.map((l) => l.focus), ...FOCUS_PRESETS]).slice(0, 6);
-  const phrases = uniq([...todays.map((l) => l.phrase), ...s.phrases]).slice(0, 4);
+  const { strengths, focuses, phrases } = useMemo(() => suggestions(todays, s.phrases), [todays, s.phrases]);
 
   const [mood, setMood] = useState(MOODS[1]);
   const [strength, setStrength] = useState(strengths[0]);
@@ -150,25 +216,23 @@ function Lapor() {
   return (
     <Screen title="Lapor Harian 📋" back="/">
       <div className="space-y-5">
-        <Beo>Aktivitas & skor udah aku isiin. Kamu tinggal pilih-pilih, nggak perlu ngetik.</Beo>
+        <Beo>Aktivitas & skor udah aku isiin, saran juga udah aku pilihin dari latihanmu hari ini. Mau nulis sendiri juga boleh.</Beo>
         <section>
           <h2 className="mb-2 font-extrabold">Gimana rasanya hari ini?</h2>
           <Chips options={MOODS} value={mood} onPick={setMood} />
         </section>
         <section>
           <h2 className="mb-2 font-extrabold">✅ Yang paling oke</h2>
-          <Chips options={strengths} value={strength} onPick={setStrength} />
+          <PickOrWrite options={strengths} value={strength} onChange={setStrength} placeholder="mis. Udah bisa jawab tanpa nyontek" />
         </section>
         <section>
           <h2 className="mb-2 font-extrabold">🔧 Fokus perbaikan besok</h2>
-          <Chips options={focuses} value={focus} onPick={setFocus} />
+          <PickOrWrite options={focuses} value={focus} onChange={setFocus} placeholder="mis. Latihan bunyi R di akhir kata" />
         </section>
-        {phrases.length > 0 && (
-          <section>
-            <h2 className="mb-2 font-extrabold">💬 Frasa yang mau kamu pakai</h2>
-            <Chips options={phrases} value={phrase} onPick={setPhrase} />
-          </section>
-        )}
+        <section>
+          <h2 className="mb-2 font-extrabold">💬 Frasa yang mau kamu pakai</h2>
+          <PickOrWrite options={phrases} value={phrase} onChange={setPhrase} placeholder='mis. "It depends on…"' />
+        </section>
         <section>
           <h2 className="mb-2 font-extrabold">Pratinjau</h2>
           <ReportCard r={preview} me />

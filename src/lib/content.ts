@@ -252,21 +252,46 @@ export const OTHER_ACTIVITIES = [
 
 export const MOODS = ["😎 Pede abis", "🙂 Lumayan lah", "😵‍💫 Belepotan tapi gas", "🥱 Ngantuk tapi tetap latihan"];
 
-export const STRENGTH_PRESETS = [
-  "Berani ngomong tanpa mikir kelamaan",
-  "Pelafalan makin jelas",
-  "Kalimatnya udah nyambung",
-  "Kosakata baru kepakai",
-  "Konsisten latihan hari ini",
-];
+/**
+ * Saran isi lapor harian per jenis aktivitas, supaya yang cuma latihan listening
+ * tidak disodori fokus speaking (mis. "kurangi kata eee").
+ */
+export const REPORT_HINTS: Record<ActivityKind, { strength: string[]; focus: string[] }> = {
+  ngobrol: {
+    strength: ["Berani jawab tanpa mikir kelamaan", "Obrolannya nyambung sampai akhir"],
+    focus: ["Jawab lebih panjang, kasih alasan", "Kurangi jeda & kata 'eee'"],
+  },
+  cerita: {
+    strength: ["Ceritanya runtut dari awal sampai akhir", "Kosakata baru kepakai"],
+    focus: ["Pakai kata penghubung: because, so, then", "Kurangi jeda & kata 'eee'"],
+  },
+  shadowing: {
+    strength: ["Intonasi makin mirip native", "Pelafalan makin jelas"],
+    focus: ["Tirukan ritme & tekanan kata, bukan cuma katanya", "Konsonan akhir jangan ditelan"],
+  },
+  lidah: {
+    strength: ["Bunyi yang susah mulai keluar", "Pelafalan makin jelas"],
+    focus: ["Bunyi TH dan V", "Konsonan akhir jangan ditelan"],
+  },
+  kuping: {
+    strength: ["Nangkep inti tanpa lihat teks", "Kuping mulai biasa sama kecepatan native"],
+    focus: ["Dengerin ulang bagian yang kelewat", "Tangkap kata kunci dulu, bukan semua kata", "Biasain dengar kata yang disambung (gonna, wanna)"],
+  },
+  lainnya: {
+    strength: ["Inggris masuk ke kegiatan sehari-hari", "Nemu kosakata baru dari luar app"],
+    focus: ["Catat 3 kata baru dari tontonan/bacaan", "Tirukan satu kalimat yang didengar pakai suara"],
+  },
+};
 
-export const FOCUS_PRESETS = [
-  "Kurangi jeda & kata 'eee'",
-  "Bunyi TH dan V",
-  "Konsonan akhir jangan ditelan",
-  "Tenses masa lampau",
-  "Jawab lebih panjang, kasih alasan",
-];
+/** Saran fokus berdasarkan skill dengan skor terendah hari ini (hanya dari aktivitas yang berskor). */
+export const SKILL_FOCUS = {
+  pronunciation: "Ucapkan tiap kata sampai bunyi akhirnya jelas",
+  fluency: "Kurangi jeda & kata 'eee'",
+  grammar: "Cek tenses sebelum ngomong",
+  vocab: "Pakai satu kata baru di tiap jawaban",
+} as const;
+
+export const GENERAL_HINTS = { strength: ["Konsisten latihan hari ini"], focus: ["Latihan lagi besok di jam yang sama"] };
 
 export const CHEERS = ["Gas terus! 🔥", "Keren banget 👏", "Besok bareng ya 💪", "Auto fasih nih 🦜"];
 export const REACTIONS = ["🔥", "👏", "💪", "😂"];
