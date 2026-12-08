@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { InviteButtons } from "@/components/InviteButtons";
 import { ReportCard } from "@/components/ReportCard";
 import { Gate, Loading, Screen } from "@/components/ui";
 import { cloudEnabled, currentUserId, demoFeed, fetchFeed, sendCheer, toggleReaction } from "@/lib/cloud";
 import { CHEERS, REACTIONS } from "@/lib/content";
 import { lastDays } from "@/lib/game";
+import { inviteLink } from "@/lib/invite";
 import { useGame } from "@/lib/store";
 import type { Report } from "@/lib/types";
 
@@ -182,37 +184,24 @@ function Squad() {
   );
 }
 
-/** Squad bersifat privat: hanya yang memasukkan kode yang sama bisa saling lihat laporan. */
+/** Squad bersifat privat: hanya yang membuka link ajakan (atau memasukkan kode yang sama) bisa saling lihat laporan. */
 function InviteCard({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
-  async function share() {
-    const text = `Yuk latihan ngomong Inggris bareng di Faseh! Masuk squad-ku pakai kode ${code} (Profil → Kode squad). ${location.origin}`;
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      /* dibatalkan user */
-    }
-  }
+  // Dirender di klien (di dalam Gate), jadi window.location aman dipakai.
+  const link = inviteLink(code).replace(/^https?:\/\//, "");
   return (
-    <div className="card flex items-center gap-3 bg-sun">
-      <div className="min-w-0 flex-1">
-        <div className="text-xs font-extrabold uppercase">Kode squad-mu</div>
+    <div className="card space-y-2.5 bg-sun">
+      <div>
+        <div className="text-xs font-extrabold uppercase">Ajak teman ke squad-mu</div>
         <div className="text-2xl font-extrabold tracking-widest">{code}</div>
-        <div className="text-xs text-ink/70">
-          Cuma yang punya kode ini yang lihat laporanmu.{" "}
-          <Link href="/profil" className="font-bold underline">
-            Ganti / gabung squad teman
-          </Link>
-        </div>
+        <div className="truncate rounded-lg border-2 border-ink bg-white px-2 py-1 font-mono text-xs">{link}</div>
       </div>
-      <button className="btn min-h-10 shrink-0 bg-white px-3 py-1.5 text-sm" onClick={share}>
-        {copied ? "Tersalin ✓" : "Ajak teman"}
-      </button>
+      <InviteButtons code={code} />
+      <div className="text-xs text-ink/70">
+        Teman yang buka link ini langsung masuk squad-mu. Cuma anggota squad yang lihat laporanmu.{" "}
+        <Link href="/profil" className="font-bold underline">
+          Ganti kode
+        </Link>
+      </div>
     </div>
   );
 }
